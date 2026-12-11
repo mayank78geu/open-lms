@@ -42,7 +42,6 @@ import {
   markAsRead,
   pinMessage,
   deleteMessage,
-  deleteMessageForEveryone,
 } from '../../lib/api/chatApi';
 import { chatSocket } from '../../lib/chatSocket';
 import { CreateGroupModal } from './CreateGroupModal';
@@ -278,8 +277,8 @@ export function MessagesPage() {
           return prev.filter((m) => m.messageId !== updatedMsg.messageId);
         });
       } else if (payload.event === 'MESSAGE_DELETED') {
-        const deletedId = payload.data?.messageId;
-        if (deletedId != null) {
+        const deletedId = Number(payload.data?.messageId ?? payload.data);
+        if (!Number.isNaN(deletedId)) {
           setMessages((prev) => prev.filter((m) => m.messageId !== deletedId));
           setPinnedMessages((prev) => prev.filter((m) => m.messageId !== deletedId));
         }
@@ -290,10 +289,6 @@ export function MessagesPage() {
         );
       } else if (payload.event === 'GROUP_DELETED') {
         fetchGroups();
-      } else if (payload.event === 'MESSAGE_DELETED') {
-        const deletedId = Number(payload.data?.messageId || payload.data);
-        setMessages((prev) => prev.filter((m) => m.messageId !== deletedId));
-        setPinnedMessages((prev) => prev.filter((m) => m.messageId !== deletedId));
       } else if (payload.messageId) {
         // Direct incoming message
         const newMsg = payload;
@@ -456,15 +451,24 @@ export function MessagesPage() {
     }
   };
 
-  // Delete message (Sender or Teacher)
-  const handleDeleteMessage = async (msg) => {
-    if (!window.confirm('Are you sure you want to delete this message?')) return;
+  // Delete message (Sender or Teacher) — opens confirmation modal
+  const handleDeleteMessage = (msg) => {
+    setDeleteConfirmMsg(msg);
+  };
+
+  const confirmDeleteMessage = async () => {
+    if (!deleteConfirmMsg || !activeGroupId || deleting) return;
     try {
-      await deleteMessage(activeGroupId, msg.messageId);
-      setMessages((prev) => prev.filter((m) => m.messageId !== msg.messageId));
-      setPinnedMessages((prev) => prev.filter((m) => m.messageId !== msg.messageId));
+      setDeleting(true);
+      await deleteMessage(activeGroupId, deleteConfirmMsg.messageId);
+      // Optimistically remove from local state (WebSocket also triggers for all other clients)
+      setMessages((prev) => prev.filter((m) => m.messageId !== deleteConfirmMsg.messageId));
+      setPinnedMessages((prev) => prev.filter((m) => m.messageId !== deleteConfirmMsg.messageId));
+      setDeleteConfirmMsg(null);
     } catch (err) {
-      alert(err.message || 'Failed to delete message');
+      alert(err.message || 'Failed to delete message. Please try again.');
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -518,27 +522,6 @@ export function MessagesPage() {
     const author = header.substring(0, colonIdx);
     const snippet = header.substring(colonIdx + 3, header.length - 1);
     return { author, snippet, body };
-  };
-
-  // Delete for Everyone handlers
-  const handleDeleteForEveryone = (msg) => {
-    setDeleteConfirmMsg(msg);
-  };
-
-  const confirmDeleteForEveryone = async () => {
-    if (!deleteConfirmMsg || !activeGroupId || deleting) return;
-    try {
-      setDeleting(true);
-      await deleteMessageForEveryone(activeGroupId, deleteConfirmMsg.messageId);
-      // Optimistically remove from local state (WebSocket also triggers for all other clients)
-      setMessages((prev) => prev.filter((m) => m.messageId !== deleteConfirmMsg.messageId));
-      setPinnedMessages((prev) => prev.filter((m) => m.messageId !== deleteConfirmMsg.messageId));
-      setDeleteConfirmMsg(null);
-    } catch (err) {
-      alert(err.message || 'Failed to delete message. Please try again.');
-    } finally {
-      setDeleting(false);
-    }
   };
 
   const insertEmoji = (emoji) => {
@@ -1118,22 +1101,6 @@ export function MessagesPage() {
                                     </button>
                                   </div>
                                 )}
-
-                                {/* Delete for Everyone — only shown on current user's own messages */}
-                                {isMe && (
-                                  <div
-                                    className={`opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 text-[10px] pt-0.5 justify-end`}
-                                  >
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteForEveryone(msg)}
-                                      className="inline-flex items-center gap-1 text-ink-muted hover:text-red-600 px-1.5 py-0.5 rounded hover:bg-red-50 transition-colors"
-                                      title="Delete for everyone"
-                                    >
-                                      <Trash2 className="w-3 h-3" /> Delete
-                                    </button>
-                                  </div>
-                                )}
                               </div>
                             </div>
                           );
@@ -1483,7 +1450,7 @@ export function MessagesPage() {
               </button>
               <button
                 type="button"
-                onClick={confirmDeleteForEveryone}
+                onClick={confirmDeleteMessage}
                 disabled={deleting}
                 className="flex-1 py-2.5 px-4 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-bold transition-colors disabled:opacity-60 flex items-center justify-center gap-1.5 shadow-sm"
               >
