@@ -17,4 +17,4 @@ COPY --from=builder /workspace/app/target/*.jar app.jar
 ENV PORT=8081
 EXPOSE 8081
 
-ENTRYPOINT ["sh", "-c", "java -Dserver.port=${PORT} -jar app.jar"]
+ENTRYPOINT ["sh", "-c", "java -XX:+UseSerialGC -Xmx256m -Xms128m -XX:MaxMetaspaceSize=128m -Xss512k -Djava.security.egd=file:/dev/./urandom -Dserver.port=${PORT} -jar app.jar"]
