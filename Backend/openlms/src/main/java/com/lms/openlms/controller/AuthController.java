@@ -38,4 +38,11 @@ public class AuthController {
     public ResponseEntity<AuthDtos.UserResponse> getMe(@AuthenticationPrincipal AuthUser user) {
         return ResponseEntity.ok(authService.getMe(user.userId()));
     }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<AuthDtos.UserResponse> changePassword(
+            @AuthenticationPrincipal AuthUser user,
+            @Valid @RequestBody AuthDtos.ChangePasswordRequest request) {
+        return ResponseEntity.ok(authService.changePassword(user.userId(), request));
+    }
 }

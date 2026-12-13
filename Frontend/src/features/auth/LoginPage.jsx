@@ -11,11 +11,18 @@ export function LoginPage() {
   const navigate = useNavigate();
   const { login, googleLogin, isAuthenticated, user, role } = useAuthStore();
 
+  const getHomeRoute = (userObj, roleVal) => {
+    if (userObj?.requirePasswordChange) return '/change-password';
+    const r = String(roleVal || userObj?.role || '').toUpperCase();
+    if (r === 'ADMIN') return '/admin';
+    if (r === 'PROFESSOR' || r === 'FACULTY') return '/professor/overview';
+    return '/student/home';
+  };
+
   React.useEffect(() => {
     if (isAuthenticated && user) {
-      const isProf = role === 'PROFESSOR' || role === 'FACULTY' || user?.role === 'PROFESSOR' || user?.role === 'FACULTY';
       const redirect = searchParams.get('redirect');
-      navigate(redirect || (isProf ? '/professor/overview' : '/student/home'), { replace: true });
+      navigate(user?.requirePasswordChange ? '/change-password' : (redirect || getHomeRoute(user, role)), { replace: true });
     }
   }, [isAuthenticated, user, role, navigate, searchParams]);
 
@@ -40,15 +47,16 @@ export function LoginPage() {
     setIsSubmitting(true);
 
     try {
-      const user = await login(email, password, undefined, keepSignedIn);
+      const loggedInUser = await login(email, password, undefined, keepSignedIn);
       setIsSubmitting(false);
 
       const redirect = searchParams.get('redirect');
-      if (redirect) {
+      if (loggedInUser?.requirePasswordChange) {
+        navigate('/change-password');
+      } else if (redirect) {
         navigate(redirect);
       } else {
-        navigate((user.role === 'PROFESSOR' || user.role === 'FACULTY')
-          ? '/professor/overview' : '/student/home');
+        navigate(getHomeRoute(loggedInUser, loggedInUser?.role));
       }
     } catch (err) {
       setIsSubmitting(false);

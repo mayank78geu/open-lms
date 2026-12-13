@@ -53,6 +53,15 @@ public class CourseController {
         return ResponseEntity.ok(courseService.updateCourse(courseId, user.userId(), request));
     }
 
+    @PatchMapping("/{courseId}/settings")
+    @PreAuthorize("hasRole('FACULTY')")
+    public ResponseEntity<CourseDto.CourseResponse> updateCourseSettings(
+            @PathVariable Long courseId,
+            @AuthenticationPrincipal AuthUser user,
+            @Valid @RequestBody CourseDto.CourseSettingsRequest request) {
+        return ResponseEntity.ok(courseService.updateCourseSettings(courseId, user.userId(), request));
+    }
+
     @PostMapping("/join")
     @PreAuthorize("hasRole('STUDENT')")
     public ResponseEntity<CourseDto.CourseResponse> joinCourse(

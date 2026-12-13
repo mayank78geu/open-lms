@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Button } from '../../../components/ui/Button';
 import { Modal } from '../../../components/ui/Modal';
 import { Badge } from '../../../components/ui/Badge';
@@ -17,7 +17,38 @@ import {
   CheckCircle2,
   AlertCircle,
   FileText,
+  Upload,
+  Copy,
+  Download,
+  Code2,
+  Check,
 } from 'lucide-react';
+
+const EXAMPLE_QUIZ_JSON = {
+  title: 'Midterm Assessment 1',
+  durationMinutes: 20,
+  questions: [
+    {
+      questionText: 'What is the time complexity of binary search on a sorted array?',
+      marks: 2,
+      options: [
+        { optionText: 'O(n)', isCorrect: false },
+        { optionText: 'O(log n)', isCorrect: true },
+        { optionText: 'O(n log n)', isCorrect: false },
+        { optionText: 'O(1)', isCorrect: false },
+      ],
+    },
+    {
+      questionText: 'Which data structure uses FIFO (First In, First Out) ordering?',
+      marks: 2,
+      options: [
+        { optionText: 'Stack', isCorrect: false },
+        { optionText: 'Queue', isCorrect: true },
+        { optionText: 'Binary Tree', isCorrect: false },
+      ],
+    },
+  ],
+};
 
 export function QuizzesTab({ courseId, course }) {
   const [quizzes, setQuizzes] = useState([]);
@@ -40,6 +71,10 @@ export function QuizzesTab({ courseId, course }) {
   ]);
   const [formError, setFormError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [showExampleJson, setShowExampleJson] = useState(false);
+  const [jsonImportMessage, setJsonImportMessage] = useState('');
+  const [copiedExample, setCopiedExample] = useState(false);
+  const jsonFileInputRef = useRef(null);
 
   // View Attempts Modal State
   const [activeQuizForAttempts, setActiveQuizForAttempts] = useState(null);
@@ -164,6 +199,107 @@ export function QuizzesTab({ courseId, course }) {
       }));
       return copy;
     });
+  };
+
+  const handleJsonUpload = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setFormError(null);
+    setJsonImportMessage('');
+
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        throw new Error('JSON root must be an object with a "questions" array.');
+      }
+
+      if (!Array.isArray(parsed.questions) || parsed.questions.length === 0) {
+        throw new Error('JSON must include a non-empty "questions" array.');
+      }
+
+      const normalizedQuestions = parsed.questions.map((q, qIdx) => {
+        if (!q || typeof q !== 'object') {
+          throw new Error(`Question ${qIdx + 1} must be an object.`);
+        }
+        const questionText = typeof q.questionText === 'string' ? q.questionText.trim() : '';
+        if (!questionText) {
+          throw new Error(`Question ${qIdx + 1} is missing "questionText".`);
+        }
+
+        const marks = q.marks !== undefined ? Number(q.marks) : 2;
+        if (!Number.isFinite(marks) || marks < 1) {
+          throw new Error(`Question ${qIdx + 1} must have "marks" >= 1.`);
+        }
+
+        if (!Array.isArray(q.options) || q.options.length < 2) {
+          throw new Error(`Question ${qIdx + 1} must have at least 2 options.`);
+        }
+
+        const normalizedOptions = q.options.map((opt, optIdx) => {
+          if (!opt || typeof opt !== 'object') {
+            throw new Error(`Question ${qIdx + 1}, option ${optIdx + 1} must be an object.`);
+          }
+          const optionText = typeof opt.optionText === 'string' ? opt.optionText.trim() : '';
+          if (!optionText) {
+            throw new Error(`Question ${qIdx + 1}, option ${optIdx + 1} is missing "optionText".`);
+          }
+          return {
+            optionText,
+            isCorrect: Boolean(opt.isCorrect),
+          };
+        });
+
+        const correctCount = normalizedOptions.filter((o) => o.isCorrect).length;
+        if (correctCount !== 1) {
+          throw new Error(`Question ${qIdx + 1} must have exactly one option with "isCorrect": true.`);
+        }
+
+        return { questionText, marks, options: normalizedOptions };
+      });
+
+      if (typeof parsed.title === 'string' && parsed.title.trim()) {
+        setTitle(parsed.title.trim());
+      }
+      if (parsed.durationMinutes !== undefined && parsed.durationMinutes !== null) {
+        const dur = Number(parsed.durationMinutes);
+        if (Number.isFinite(dur) && dur >= 1) {
+          setDurationMinutes(String(dur));
+        }
+      }
+
+      setQuestions(normalizedQuestions);
+      setJsonImportMessage(
+        `Loaded ${normalizedQuestions.length} question${normalizedQuestions.length === 1 ? '' : 's'} from ${file.name}. Review below and click Create Quiz.`
+      );
+    } catch (err) {
+      setFormError(err.message || 'Invalid JSON file. Please check the example format.');
+    }
+  };
+
+  const handleCopyExampleJson = async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(EXAMPLE_QUIZ_JSON, null, 2));
+      setCopiedExample(true);
+      setTimeout(() => setCopiedExample(false), 2000);
+    } catch {
+      // Clipboard fallback ignored
+    }
+  };
+
+  const handleDownloadExampleJson = () => {
+    const blob = new Blob([JSON.stringify(EXAMPLE_QUIZ_JSON, null, 2)], {
+      type: 'application/json',
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'example-quiz.json';
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const handleCreateSubmit = async (e) => {
@@ -344,6 +480,93 @@ export function QuizzesTab({ courseId, course }) {
         maxWidth="max-w-2xl"
       >
         <form onSubmit={handleCreateSubmit} className="space-y-5 pt-2">
+          {/* JSON Import & Example Helper */}
+          <div className="p-3.5 rounded-xl border border-indigo-200/80 bg-indigo-50/50 space-y-3">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-bold text-ink flex items-center gap-1.5">
+                  <Code2 className="w-3.5 h-3.5 text-brand-600" />
+                  Quick Import via JSON
+                </p>
+                <p className="text-[11px] text-ink-muted">
+                  Upload a `.json` file to auto-fill title, duration, questions, and correct answers.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 shrink-0">
+                <input
+                  ref={jsonFileInputRef}
+                  type="file"
+                  accept=".json,application/json"
+                  onChange={handleJsonUpload}
+                  className="hidden"
+                />
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="xs"
+                  icon={Upload}
+                  onClick={() => jsonFileInputRef.current?.click()}
+                >
+                  Upload JSON
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="xs"
+                  onClick={() => setShowExampleJson((prev) => !prev)}
+                >
+                  {showExampleJson ? 'Hide Example' : 'Example JSON'}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  icon={Download}
+                  onClick={handleDownloadExampleJson}
+                >
+                  Download
+                </Button>
+              </div>
+            </div>
+
+            {showExampleJson && (
+              <div className="rounded-lg border border-slate-200 bg-slate-900 text-slate-100 p-3 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-slate-300">
+                    example-quiz.json
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopyExampleJson}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded bg-slate-800 hover:bg-slate-700 text-[11px] font-medium text-slate-200 transition-colors"
+                  >
+                    {copiedExample ? (
+                      <>
+                        <Check className="w-3 h-3 text-emerald-400" />
+                        Copied
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" />
+                        Copy
+                      </>
+                    )}
+                  </button>
+                </div>
+                <pre className="text-[11px] leading-relaxed overflow-x-auto max-h-52 font-mono text-slate-200">
+                  {JSON.stringify(EXAMPLE_QUIZ_JSON, null, 2)}
+                </pre>
+              </div>
+            )}
+          </div>
+
+          {jsonImportMessage && (
+            <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
+              <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600" />
+              <span>{jsonImportMessage}</span>
+            </div>
+          )}
+
           {formError && (
             <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700 flex items-center gap-2">
               <AlertCircle className="w-4 h-4 shrink-0" />

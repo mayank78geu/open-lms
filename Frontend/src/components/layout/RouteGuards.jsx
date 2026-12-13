@@ -2,12 +2,17 @@ import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 
-export function RequireAuth({ children }) {
+export function RequireAuth({ children, allowPasswordChange = false }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
+  const user = useAuthStore((s) => s.user);
   const location = useLocation();
 
   if (!isAuthenticated) {
     return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  if (!allowPasswordChange && user?.requirePasswordChange) {
+    return <Navigate to="/change-password" replace />;
   }
 
   return children;
@@ -19,6 +24,9 @@ export function RequireRole({ allowedRole, children }) {
   const targetRole = allowedRole === 'PROFESSOR' ? 'FACULTY' : allowedRole;
 
   if (normalizedRole !== targetRole) {
+    if (normalizedRole === 'ADMIN') {
+      return <Navigate to="/admin" replace />;
+    }
     if (normalizedRole === 'FACULTY') {
       return <Navigate to="/professor/overview" replace />;
     }

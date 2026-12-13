@@ -93,6 +93,20 @@ public class CourseDto {
         }
     }
 
+    public static class CourseSettingsRequest {
+        private Boolean autoEnrollmentEnabled;
+
+        public CourseSettingsRequest() {}
+
+        public Boolean getAutoEnrollmentEnabled() {
+            return autoEnrollmentEnabled;
+        }
+
+        public void setAutoEnrollmentEnabled(Boolean autoEnrollmentEnabled) {
+            this.autoEnrollmentEnabled = autoEnrollmentEnabled;
+        }
+    }
+
     public static class JoinCourseRequest {
         @NotBlank(message = "Course code is required")
         private String courseCode;
@@ -121,11 +135,18 @@ public class CourseDto {
         private Long professorId;
         private String professorName;
         private long enrollmentCount;
+        private boolean autoEnrollmentEnabled;
 
         public CourseResponse() {}
 
         public CourseResponse(Long courseId, String courseName, String courseCode, String description,
                               String section, Long professorId, String professorName, long enrollmentCount) {
+            this(courseId, courseName, courseCode, description, section, professorId, professorName, enrollmentCount, true);
+        }
+
+        public CourseResponse(Long courseId, String courseName, String courseCode, String description,
+                              String section, Long professorId, String professorName, long enrollmentCount,
+                              boolean autoEnrollmentEnabled) {
             this.courseId = courseId;
             this.courseName = courseName;
             this.courseCode = courseCode;
@@ -134,6 +155,7 @@ public class CourseDto {
             this.professorId = professorId;
             this.professorName = professorName;
             this.enrollmentCount = enrollmentCount;
+            this.autoEnrollmentEnabled = autoEnrollmentEnabled;
         }
 
         public Long getCourseId() {
@@ -146,6 +168,14 @@ public class CourseDto {
 
         public Long getId() {
             return courseId;
+        }
+
+        public boolean isAutoEnrollmentEnabled() {
+            return autoEnrollmentEnabled;
+        }
+
+        public void setAutoEnrollmentEnabled(boolean autoEnrollmentEnabled) {
+            this.autoEnrollmentEnabled = autoEnrollmentEnabled;
         }
 
         public String getCourseName() {

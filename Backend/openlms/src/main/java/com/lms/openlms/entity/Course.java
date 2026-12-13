@@ -26,6 +26,9 @@ public class Course {
     @Column(name = "section", nullable = false, length = 50)
     private String section = "Section 01";
 
+    @Column(name = "auto_enrollment_enabled")
+    private Boolean autoEnrollmentEnabled = true;
+
     public Course() {}
 
     public Course(Long courseId, String courseName, String courseCode, User professor) {
@@ -89,5 +92,13 @@ public class Course {
 
     public void setSection(String section) {
         this.section = section;
+    }
+
+    public Boolean getAutoEnrollmentEnabled() {
+        return autoEnrollmentEnabled;
+    }
+
+    public void setAutoEnrollmentEnabled(Boolean autoEnrollmentEnabled) {
+        this.autoEnrollmentEnabled = autoEnrollmentEnabled;
     }
 }

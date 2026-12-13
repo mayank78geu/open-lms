@@ -134,3 +134,16 @@ export async function leaveCourse(courseId) {
     method: 'DELETE',
   });
 }
+
+export async function updateCourseSettings(courseId, data) {
+  if (useMocks) {
+    return {
+      courseId: Number(courseId),
+      autoEnrollmentEnabled: data.autoEnrollmentEnabled,
+    };
+  }
+  return apiRequest(`/courses/${courseId}/settings`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}

@@ -3,8 +3,10 @@ import { Link, useParams } from 'react-router-dom';
 import { BookOpen, Users } from 'lucide-react';
 import { StudentsTab } from './course-tabs/StudentsTab';
 import { ResourcesTab } from './course-tabs/ResourcesTab';
+import { ModulesTab } from './course-tabs/ModulesTab';
 import { AssignmentsTab } from './course-tabs/AssignmentsTab';
 import { QuizzesTab } from './course-tabs/QuizzesTab';
+import { SettingsTab } from './course-tabs/SettingsTab';
 import { getCourse } from '../../lib/api/coursesApi';
 
 export function ProfessorCourseDetailPage() {
@@ -33,13 +35,14 @@ export function ProfessorCourseDetailPage() {
             section: data.section || 'Section 01',
             enrolledCount: data.enrollmentCount ?? 0,
             description: data.description,
+            autoEnrollmentEnabled: data.autoEnrollmentEnabled !== false,
           });
         }
       })
       .catch((err) => console.error('Failed to get professor course:', err));
   }, [courseId]);
 
-  const tabs = ['Students', 'Resources', 'Assignments', 'Quizzes'];
+  const tabs = ['Students', 'Modules', 'Resources', 'Assignments', 'Quizzes', 'Settings'];
 
   return (
     <div className="space-y-6">
@@ -108,9 +111,22 @@ export function ProfessorCourseDetailPage() {
 
       {/* Tab Panels */}
       {activeTab === 'Students' && <StudentsTab courseId={courseId} course={course} />}
+      {activeTab === 'Modules' && <ModulesTab courseId={courseId} course={course} />}
       {activeTab === 'Resources' && <ResourcesTab courseId={courseId} course={course} />}
       {activeTab === 'Assignments' && <AssignmentsTab courseId={courseId} course={course} />}
       {activeTab === 'Quizzes' && <QuizzesTab courseId={courseId} course={course} />}
+      {activeTab === 'Settings' && (
+        <SettingsTab
+          courseId={courseId}
+          course={course}
+          onCourseUpdated={(updated) =>
+            setCourse((prev) => ({
+              ...prev,
+              autoEnrollmentEnabled: updated.autoEnrollmentEnabled !== false,
+            }))
+          }
+        />
+      )}
     </div>
   );
 }

@@ -8,6 +8,9 @@ const useMocks = import.meta.env.VITE_USE_MOCKS === 'true';
 export const normalizeRole = (role) => {
   if (!role) return null;
   const upper = String(role).toUpperCase();
+  if (upper === 'ADMIN') {
+    return 'ADMIN';
+  }
   if (upper === 'PROFESSOR' || upper === 'FACULTY' || upper === 'TEACHER') {
     return 'FACULTY';
   }

@@ -5,6 +5,7 @@ import com.lms.openlms.entity.Course;
 import com.lms.openlms.entity.Enrollment;
 import com.lms.openlms.entity.User;
 import com.lms.openlms.exception.ConflictException;
+import com.lms.openlms.exception.ForbiddenException;
 import com.lms.openlms.exception.ResourceNotFoundException;
 import com.lms.openlms.repository.CourseRepository;
 import com.lms.openlms.repository.EnrollmentRepository;
@@ -62,6 +63,12 @@ public class CourseService {
 
     @Transactional(readOnly = true)
     public List<CourseDto.CourseResponse> listMyCourses(AuthUser user) {
+        if ("ADMIN".equalsIgnoreCase(user.role())) {
+            return courseRepository.findAll().stream()
+                    .sorted(Comparator.comparing(Course::getCourseName, String.CASE_INSENSITIVE_ORDER))
+                    .map(c -> toCourseResponse(c, enrollmentRepository.countByCourseCourseId(c.getCourseId())))
+                    .toList();
+        }
         if ("FACULTY".equalsIgnoreCase(user.role()) || "PROFESSOR".equalsIgnoreCase(user.role())) {
             List<Course> courses = courseRepository.findByProfessorUserIdOrderByCourseNameAsc(user.userId());
             return courses.stream()
@@ -98,10 +105,24 @@ public class CourseService {
         return toCourseResponse(updated, count);
     }
 
+    public CourseDto.CourseResponse updateCourseSettings(Long courseId, Long professorUserId, CourseDto.CourseSettingsRequest request) {
+        Course course = courseAccessService.requireOwner(courseId, professorUserId);
+        if (request.getAutoEnrollmentEnabled() != null) {
+            course.setAutoEnrollmentEnabled(request.getAutoEnrollmentEnabled());
+        }
+        Course updated = courseRepository.save(course);
+        long count = enrollmentRepository.countByCourseCourseId(courseId);
+        return toCourseResponse(updated, count);
+    }
+
     public CourseDto.CourseResponse joinCourse(Long studentUserId, CourseDto.JoinCourseRequest request) {
         String code = request.getCourseCode() != null ? request.getCourseCode().trim().toUpperCase(Locale.ROOT) : "";
         Course course = courseRepository.findByCourseCodeIgnoreCase(code)
                 .orElseThrow(() -> new ResourceNotFoundException("Invalid class code"));
+
+        if (Boolean.FALSE.equals(course.getAutoEnrollmentEnabled())) {
+            throw new ForbiddenException("Auto-enrollment feature is disabled for this course");
+        }
 
         if (enrollmentRepository.existsByCourseCourseIdAndStudentUserId(course.getCourseId(), studentUserId)) {
             throw new ConflictException("Already enrolled");
@@ -166,7 +187,8 @@ public class CourseService {
                 course.getSection(),
                 prof != null ? prof.getUserId() : null,
                 prof != null ? prof.getName() : null,
-                enrollmentCount
+                enrollmentCount,
+                !Boolean.FALSE.equals(course.getAutoEnrollmentEnabled())
         );
     }
 }

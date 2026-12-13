@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { MOCK_COURSE_DETAIL } from '../../mocks/mockData';
 import { ProgressBar } from '../../components/ui/ProgressRing';
 import { Button } from '../../components/ui/Button';
 import { Avatar } from '../../components/ui/Avatar';
 import { MessageSquare, BookOpen } from 'lucide-react';
 import { OverviewTab } from './course-tabs/OverviewTab';
+import { ModulesTab } from './course-tabs/ModulesTab';
 import { ResourcesTab } from './course-tabs/ResourcesTab';
 import { AssignmentsTab } from './course-tabs/AssignmentsTab';
 import { QuizzesTab } from './course-tabs/QuizzesTab';
@@ -15,7 +16,12 @@ import { getCourse } from '../../lib/api/coursesApi';
 export function CourseDetailPage() {
   const navigate = useNavigate();
   const { courseId } = useParams();
-  const [activeTab, setActiveTab] = useState('Overview');
+  const [searchParams] = useSearchParams();
+  const validTabs = ['Overview', 'Modules', 'Resources', 'Assignments', 'Quizzes', 'Grades'];
+  const initialTab = validTabs.includes(searchParams.get('tab'))
+    ? searchParams.get('tab')
+    : 'Overview';
+  const [activeTab, setActiveTab] = useState(initialTab);
   const [course, setCourse] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -55,7 +61,7 @@ export function CourseDetailPage() {
     );
   }
 
-  const tabs = ['Overview', 'Resources', 'Assignments', 'Quizzes', 'Grades'];
+  const tabs = ['Overview', 'Modules', 'Resources', 'Assignments', 'Quizzes', 'Grades'];
 
   return (
     <div className="space-y-6">
@@ -146,6 +152,7 @@ export function CourseDetailPage() {
 
       {/* Tab Content */}
       {activeTab === 'Overview' && <OverviewTab course={course} setActiveTab={setActiveTab} />}
+      {activeTab === 'Modules' && <ModulesTab course={course} courseId={courseId} />}
       {activeTab === 'Resources' && <ResourcesTab course={course} courseId={courseId} />}
       {activeTab === 'Assignments' && <AssignmentsTab course={course} />}
       {activeTab === 'Quizzes' && <QuizzesTab course={course} />}

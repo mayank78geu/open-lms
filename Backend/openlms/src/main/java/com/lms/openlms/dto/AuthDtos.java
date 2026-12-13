@@ -128,6 +128,33 @@ public class AuthDtos {
         }
     }
 
+    public static class ChangePasswordRequest {
+        @NotBlank(message = "Current password is required")
+        private String currentPassword;
+
+        @NotBlank(message = "New password is required")
+        @Size(min = 6, max = 72, message = "New password must be between 6 and 72 characters")
+        private String newPassword;
+
+        public ChangePasswordRequest() {}
+
+        public String getCurrentPassword() {
+            return currentPassword;
+        }
+
+        public void setCurrentPassword(String currentPassword) {
+            this.currentPassword = currentPassword;
+        }
+
+        public String getNewPassword() {
+            return newPassword;
+        }
+
+        public void setNewPassword(String newPassword) {
+            this.newPassword = newPassword;
+        }
+    }
+
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public static class AuthResponse {
         private Long userId;
@@ -137,10 +164,15 @@ public class AuthDtos {
         private Long roleId;
         private String token;
         private Boolean isActive;
+        private Boolean requirePasswordChange;
 
         public AuthResponse() {}
 
         public AuthResponse(Long userId, String name, String email, String role, Long roleId, String token, Boolean isActive) {
+            this(userId, name, email, role, roleId, token, isActive, false);
+        }
+
+        public AuthResponse(Long userId, String name, String email, String role, Long roleId, String token, Boolean isActive, Boolean requirePasswordChange) {
             this.userId = userId;
             this.name = name;
             this.email = email;
@@ -148,6 +180,7 @@ public class AuthDtos {
             this.roleId = roleId;
             this.token = token;
             this.isActive = isActive;
+            this.requirePasswordChange = requirePasswordChange;
         }
 
         public Long getUserId() {
@@ -213,6 +246,14 @@ public class AuthDtos {
         public void setIsActive(Boolean isActive) {
             this.isActive = isActive;
         }
+
+        public Boolean getRequirePasswordChange() {
+            return requirePasswordChange;
+        }
+
+        public void setRequirePasswordChange(Boolean requirePasswordChange) {
+            this.requirePasswordChange = requirePasswordChange;
+        }
     }
 
     public static class UserResponse {
@@ -222,16 +263,22 @@ public class AuthDtos {
         private String role;
         private Long roleId;
         private Boolean isActive;
+        private Boolean requirePasswordChange;
 
         public UserResponse() {}
 
         public UserResponse(Long userId, String name, String email, String role, Long roleId, Boolean isActive) {
+            this(userId, name, email, role, roleId, isActive, false);
+        }
+
+        public UserResponse(Long userId, String name, String email, String role, Long roleId, Boolean isActive, Boolean requirePasswordChange) {
             this.userId = userId;
             this.name = name;
             this.email = email;
             this.role = role;
             this.roleId = roleId;
             this.isActive = isActive;
+            this.requirePasswordChange = requirePasswordChange;
         }
 
         public Long getUserId() {
@@ -288,6 +335,14 @@ public class AuthDtos {
 
         public void setIsActive(Boolean isActive) {
             this.isActive = isActive;
+        }
+
+        public Boolean getRequirePasswordChange() {
+            return requirePasswordChange;
+        }
+
+        public void setRequirePasswordChange(Boolean requirePasswordChange) {
+            this.requirePasswordChange = requirePasswordChange;
         }
     }
 }

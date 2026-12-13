@@ -29,7 +29,9 @@ public class JwtService {
 
     public String generateToken(User user) {
         String roleName = user.getRole() != null ? user.getRole().getRoleName() : "STUDENT";
-        if ("PROFESSOR".equalsIgnoreCase(roleName) || "FACULTY".equalsIgnoreCase(roleName)) {
+        if ("ADMIN".equalsIgnoreCase(roleName)) {
+            roleName = "ADMIN";
+        } else if ("PROFESSOR".equalsIgnoreCase(roleName) || "FACULTY".equalsIgnoreCase(roleName)) {
             roleName = "FACULTY";
         } else {
             roleName = "STUDENT";

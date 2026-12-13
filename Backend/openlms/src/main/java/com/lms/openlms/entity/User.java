@@ -26,6 +26,9 @@ public class User {
     @Column(name = "is_active")
     private Boolean isActive = true;
 
+    @Column(name = "require_password_change")
+    private Boolean requirePasswordChange = false;
+
     public User() {}
 
     public User(Long userId, String name, String email, String passwordHash, Role role, Boolean isActive) {
@@ -91,5 +94,13 @@ public class User {
 
     public void setIsActive(Boolean isActive) {
         this.isActive = isActive;
+    }
+
+    public Boolean getRequirePasswordChange() {
+        return requirePasswordChange;
+    }
+
+    public void setRequirePasswordChange(Boolean requirePasswordChange) {
+        this.requirePasswordChange = requirePasswordChange;
     }
 }

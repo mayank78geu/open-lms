@@ -5,6 +5,8 @@ import com.lms.openlms.exception.ResourceNotFoundException;
 import com.lms.openlms.repository.CourseRepository;
 import com.lms.openlms.repository.EnrollmentRepository;
 import com.lms.openlms.security.AuthUser;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,9 +22,19 @@ public class CourseAccessService {
         this.enrollmentRepository = enrollmentRepository;
     }
 
+    private boolean isCurrentAdmin() {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        return auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equalsIgnoreCase(a.getAuthority()));
+    }
+
     public Course requireOwner(Long courseId, Long facultyUserId) {
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
+
+        if (isCurrentAdmin()) {
+            return course;
+        }
 
         if (course.getProfessor() == null || !course.getProfessor().getUserId().equals(facultyUserId)) {
             throw new ResourceNotFoundException("Course not found");
@@ -34,6 +46,10 @@ public class CourseAccessService {
     public Course requireMemberOrOwner(Long courseId, AuthUser user) {
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
+
+        if ("ADMIN".equalsIgnoreCase(user.role()) || isCurrentAdmin()) {
+            return course;
+        }
 
         if ("FACULTY".equalsIgnoreCase(user.role()) || "PROFESSOR".equalsIgnoreCase(user.role())) {
             if (course.getProfessor() == null || !course.getProfessor().getUserId().equals(user.userId())) {

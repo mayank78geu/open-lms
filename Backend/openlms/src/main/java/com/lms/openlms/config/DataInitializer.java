@@ -80,6 +80,24 @@ public class DataInitializer implements CommandLineRunner {
             return roleRepository.save(r);
         });
 
+        Role adminRole = roleRepository.findByRoleName("ADMIN").orElseGet(() -> {
+            Role r = new Role();
+            r.setRoleName("ADMIN");
+            return roleRepository.save(r);
+        });
+
+        // Admin user
+        userRepository.findByEmail("admin@openlms.edu").orElseGet(() -> {
+            User admin = new User();
+            admin.setName("System Administrator");
+            admin.setEmail("admin@openlms.edu");
+            admin.setRole(adminRole);
+            admin.setIsActive(true);
+            admin.setRequirePasswordChange(false);
+            admin.setPasswordHash(passwordEncoder.encode("Admin123OpenLMS"));
+            return userRepository.save(admin);
+        });
+
         // 2. Users
         String encodedPassword = passwordEncoder.encode("password123");
 

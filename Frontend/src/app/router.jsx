@@ -3,12 +3,14 @@ import { createBrowserRouter, Navigate } from 'react-router-dom';
 import { LandingPage } from '../features/landing/LandingPage';
 import { ChooseRolePage } from '../features/landing/ChooseRolePage';
 import { LoginPage } from '../features/auth/LoginPage';
+import { ChangePasswordPage } from '../features/auth/ChangePasswordPage';
 import { StudentSignupPage } from '../features/auth/StudentSignupPage';
 import { StudentLayout, ProfessorLayout } from '../components/layout/DashboardLayouts';
 import { RequireAuth, RequireRole } from '../components/layout/RouteGuards';
 import { StudentDashboardPage } from '../features/student/StudentDashboardPage';
 import { StudentClassesPage } from '../features/student/StudentClassesPage';
 import { CourseDetailPage } from '../features/student/CourseDetailPage';
+import { ModuleViewerPage } from '../features/student/ModuleViewerPage';
 import { StudentCalendarPage } from '../features/student/StudentCalendarPage';
 import { StudentAssignmentsPage } from '../features/student/StudentAssignmentsPage';
 import { QuizTakingPage } from '../features/student/QuizTakingPage';
@@ -17,6 +19,7 @@ import { ProfessorCoursesPage } from '../features/professor/ProfessorCoursesPage
 import { ProfessorCourseDetailPage } from '../features/professor/ProfessorCourseDetailPage';
 import { SubmissionsGradingPage } from '../features/professor/SubmissionsGradingPage';
 import { ProfessorGradebookPage } from '../features/professor/ProfessorGradebookPage';
+import { AdminDashboardPage } from '../features/admin/AdminDashboardPage';
 import { MessagesPage } from '../features/messages/MessagesPage';
 import { NotFoundPage } from '../features/common/NotFoundPage';
 import { ApiHealthPage } from '../features/common/ApiHealthPage';
@@ -44,6 +47,14 @@ export const router = createBrowserRouter([
   {
     path: '/login',
     element: <LoginPage />,
+  },
+  {
+    path: '/change-password',
+    element: (
+      <RequireAuth allowPasswordChange>
+        <ChangePasswordPage />
+      </RequireAuth>
+    ),
   },
   {
     path: '/signup/student',
@@ -106,6 +117,10 @@ export const router = createBrowserRouter([
         element: <CourseDetailPage />,
       },
       {
+        path: 'classes/:courseId/modules/:moduleId',
+        element: <ModuleViewerPage />,
+      },
+      {
         path: 'calendar',
         element: <StudentCalendarPage />,
       },
@@ -114,6 +129,18 @@ export const router = createBrowserRouter([
         element: <StudentAssignmentsPage />,
       },
     ],
+  },
+
+  // Admin Workspace
+  {
+    path: '/admin',
+    element: (
+      <RequireAuth>
+        <RequireRole allowedRole="ADMIN">
+          <AdminDashboardPage />
+        </RequireRole>
+      </RequireAuth>
+    ),
   },
 
   // Professor Workspace

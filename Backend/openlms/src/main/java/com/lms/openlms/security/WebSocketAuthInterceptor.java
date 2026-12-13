@@ -50,8 +50,8 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
 
                     AuthUser principal = new AuthUser(userId, email, role);
                     SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + role);
-                    UsernamePasswordAuthenticationToken authentication =
-                            new UsernamePasswordAuthenticationToken(principal, null, List.of(authority));
+                    UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                            principal, null, List.of(authority));
 
                     accessor.setUser(authentication);
                 } catch (Exception ex) {
@@ -70,7 +70,8 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
                 }
 
                 try {
-                    // Extract groupId from /topic/groups.{groupId} or /topic/groups.{groupId}.typing
+                    // Extract groupId from /topic/groups.{groupId} or
+                    // /topic/groups.{groupId}.typing
                     String rest = destination.substring("/topic/groups.".length());
                     int dotIdx = rest.indexOf('.');
                     String idStr = dotIdx > 0 ? rest.substring(0, dotIdx) : rest;

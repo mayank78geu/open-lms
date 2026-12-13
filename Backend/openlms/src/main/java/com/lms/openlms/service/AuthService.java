@@ -114,7 +114,35 @@ public class AuthService {
                 roleName,
                 roleId,
                 token,
-                user.getIsActive()
+                user.getIsActive(),
+                Boolean.TRUE.equals(user.getRequirePasswordChange())
+        );
+    }
+
+    public AuthDtos.UserResponse changePassword(Long userId, AuthDtos.ChangePasswordRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        if (request.getCurrentPassword() == null || !passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+            throw new BadRequestException("Current password is incorrect");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(request.getNewPassword()));
+        user.setRequirePasswordChange(false);
+        User saved = userRepository.save(user);
+
+        Role role = saved.getRole();
+        String roleName = role != null ? role.getRoleName().toUpperCase(Locale.ROOT) : "STUDENT";
+        Long roleId = role != null ? role.getRoleId() : null;
+
+        return new AuthDtos.UserResponse(
+                saved.getUserId(),
+                saved.getName(),
+                saved.getEmail(),
+                roleName,
+                roleId,
+                saved.getIsActive(),
+                false
         );
     }
 
@@ -133,7 +161,8 @@ public class AuthService {
                 user.getEmail(),
                 roleName,
                 roleId,
-                user.getIsActive()
+                user.getIsActive(),
+                Boolean.TRUE.equals(user.getRequirePasswordChange())
         );
     }
 
@@ -230,7 +259,8 @@ public class AuthService {
                 roleName,
                 roleId,
                 token,
-                user.getIsActive()
+                user.getIsActive(),
+                Boolean.TRUE.equals(user.getRequirePasswordChange())
         );
     }
 }
